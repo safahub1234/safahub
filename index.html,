@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>সাফা হাব</title>
+<style>
+body{margin:0;background:#000;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}
+h1{font-size:40px;background:linear-gradient(90deg,#3b82f6,#8b5cf6);-webkit-background-clip:text;color:transparent}
+p{color:#aaa}
+</style>
+</head>
+<body>
+<div>
+<h1>সাফা হাব</h1>
+<p>সাফায়েতের মজার দুনিয়া</p>
+</div>
+</body>
+</html>
