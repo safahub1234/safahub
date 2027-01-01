@@ -22,17 +22,34 @@ header{position:sticky;top:0;background:#111;padding:14px;text-align:center;font
 .badge{margin-left:auto;background:#8b5cf6;border-radius:10px;padding:2px 8px;font-size:12px}
 .center{text-align:center}
 .stats{display:flex;justify-content:space-around;margin:14px 0}
-textarea,input{width:100%;background:#000;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
+textarea,input{width:100%;background:#000;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;margin-top:8px}
 button{background:linear-gradient(90deg,#3b82f6,#8b5cf6);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:15px;margin-top:8px}
+button.gray{background:#222}
 .bubble{max-width:75%;padding:10px 14px;border-radius:16px;margin:8px 0;background:#222}
 .bubble.me{background:#3b82f6;margin-left:auto}
 .back{background:none;color:#8b5cf6;padding:0;margin:0 10px 0 0;font-size:20px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#111;display:flex;justify-content:space-around;padding:12px 0;border-top:1px solid #222;color:#aaa;font-size:14px}
 nav span{padding:4px 8px}
 nav span.on{color:#8b5cf6;font-weight:bold}
+#auth{display:none;padding:30px 20px;text-align:center}
+#auth img{width:90px;border-radius:20px}
+#err{color:#f87171;font-size:14px;min-height:20px;margin-top:10px}
 </style>
 </head>
 <body>
+
+<div id="auth">
+<img src="logo.svg">
+<h2>সাফা হাব</h2>
+<div class="sub">সাফায়েতের মজার দুনিয়া</div>
+<input id="em" type="email" placeholder="ইমেল">
+<input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+<button onclick="doLogin()">লগইন</button>
+<button class="gray" onclick="doSignup()">নতুন অ্যাকাউন্ট খুলুন</button>
+<div id="err"></div>
+</div>
+
+<div id="app" style="display:none">
 <header><img src="logo.svg" width="28" style="vertical-align:middle;border-radius:6px"> সাফা হাব</header>
 
 <div id="home" class="page on">
@@ -44,16 +61,12 @@ nav span.on{color:#8b5cf6;font-weight:bold}
 <div class="card"><div class="row"><div class="av"></div><div><b>সাফায়েত</b><div class="sub">এখনই</div></div></div>
 <p>সাফা হাবে সবাইকে স্বাগতম! 🎉</p>
 <div class="acts"><span data-n="0" onclick="like(this)">👍 লাইক</span><span>💬 কমেন্ট</span><span>↗ শেয়ার</span></div></div>
-<div class="card"><div class="row"><div class="av"></div><div><b>মজার দুনিয়া</b><div class="sub">১ ঘণ্টা আগে</div></div></div>
-<p>এটা একটা নমুনা পোস্ট।</p>
-<div class="acts"><span data-n="0" onclick="like(this)">👍 লাইক</span><span>💬 কমেন্ট</span><span>↗ শেয়ার</span></div></div>
 </div>
 </div>
 
 <div id="msg" class="page">
 <div class="card row" onclick="openChat('রাকিব')"><div class="av"></div><div><b>রাকিব</b><div class="sub">কী খবর ভাই?</div></div><span class="badge">২</span></div>
 <div class="card row" onclick="openChat('সুমি')"><div class="av"></div><div><b>সুমি</b><div class="sub">ছবিটা সুন্দর হয়েছে</div></div></div>
-<div class="card row" onclick="openChat('তানভীর')"><div class="av"></div><div><b>তানভীর</b><div class="sub">কালকে দেখা হবে</div></div><span class="badge">১</span></div>
 </div>
 
 <div id="chat" class="page">
@@ -66,8 +79,8 @@ nav span.on{color:#8b5cf6;font-weight:bold}
 </div>
 
 <div id="pro" class="page">
-<div class="card center"><div class="av big"></div><h2>সাফায়েত</h2><div class="sub">সাফায়েতের মজার দুনিয়া</div>
-<div class="stats"><div><b>১২</b><div class="sub">পোস্ট</div></div><div><b>৩৪৫</b><div class="sub">ফলোয়ার</div></div><div><b>১৮০</b><div class="sub">ফলোইং</div></div></div></div>
+<div class="card center"><div class="av big"></div><h2 id="myname">সাফায়েত</h2><div class="sub" id="myemail"></div>
+<button class="gray" onclick="doLogout()">লগ আউট</button></div>
 </div>
 
 <nav>
@@ -77,52 +90,92 @@ nav span.on{color:#8b5cf6;font-weight:bold}
 <span onclick="go('msg',this)">মেসেজ</span>
 <span onclick="go('pro',this)">প্রোফাইল</span>
 </nav>
+</div>
 
-<script>
-function show(id){
-document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
-document.getElementById(id).classList.add('on');
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAIJxZUG_JWTNaqLinfU5skIfwap7_qNa4",
+  authDomain: "safahub1234.firebaseapp.com",
+  projectId: "safahub1234",
+  storageBucket: "safahub1234.firebasestorage.app",
+  messagingSenderId: "1057565571426",
+  appId: "1:1057565571426:web:92faa5b1293c0e122f943b"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+function msgBn(code){
+  if(code.includes('invalid-email'))return 'ইমেলটা ঠিক নয়';
+  if(code.includes('weak-password'))return 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর দিন';
+  if(code.includes('email-already-in-use'))return 'এই ইমেল দিয়ে আগেই অ্যাকাউন্ট আছে';
+  if(code.includes('invalid-credential')||code.includes('wrong-password')||code.includes('user-not-found'))return 'ইমেল বা পাসওয়ার্ড ভুল';
+  return 'সমস্যা হয়েছে, আবার চেষ্টা করুন';
 }
-function go(id,el){
-show(id);
-document.querySelectorAll('nav span').forEach(s=>s.classList.remove('on'));
-el.classList.add('on');
-}
-function like(el){
-el.classList.toggle('liked');
-var n=parseInt(el.dataset.n)||0;
-n+=el.classList.contains('liked')?1:-1;
-el.dataset.n=n;
-el.textContent='👍 লাইক'+(n>0?' '+n:'');
-}
-function newPost(){
-var t=document.getElementById('txt');
-var v=t.value.trim();
-if(!v)return;
-var d=document.createElement('div');
-d.className='card';
-d.innerHTML='<div class="row"><div class="av"></div><div><b>সাফায়েত</b><div class="sub">এখনই</div></div></div><p></p><div class="acts"><span data-n="0" onclick="like(this)">👍 লাইক</span><span>💬 কমেন্ট</span><span>↗ শেয়ার</span></div>';
-d.querySelector('p').textContent=v;
-document.getElementById('feed').prepend(d);
-t.value='';
-}
-function openChat(n){
-document.getElementById('cname').textContent=n;
-show('chat');
-}
-function back(){
-show('msg');
-}
-function send(){
-var i=document.getElementById('cin');
-var v=i.value.trim();
-if(!v)return;
-var b=document.createElement('div');
-b.className='bubble me';
-b.textContent=v;
-document.getElementById('cbox').appendChild(b);
-i.value='';
-}
+window.doLogin=async function(){
+  err('');
+  try{await signInWithEmailAndPassword(auth,val('em'),val('pw'));}
+  catch(e){err(msgBn(e.code||''));}
+};
+window.doSignup=async function(){
+  err('');
+  try{await createUserWithEmailAndPassword(auth,val('em'),val('pw'));}
+  catch(e){err(msgBn(e.code||''));}
+};
+window.doLogout=function(){signOut(auth);};
+function val(id){return document.getElementById(id).value.trim();}
+function err(t){document.getElementById('err').textContent=t;}
+
+onAuthStateChanged(auth,function(u){
+  document.getElementById('auth').style.display=u?'none':'block';
+  document.getElementById('app').style.display=u?'block':'none';
+  if(u){document.getElementById('myemail').textContent=u.email;}
+});
+
+window.show=function(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+};
+window.go=function(id,el){
+  show(id);
+  document.querySelectorAll('nav span').forEach(s=>s.classList.remove('on'));
+  el.classList.add('on');
+};
+window.like=function(el){
+  el.classList.toggle('liked');
+  var n=parseInt(el.dataset.n)||0;
+  n+=el.classList.contains('liked')?1:-1;
+  el.dataset.n=n;
+  el.textContent='👍 লাইক'+(n>0?' '+n:'');
+};
+window.newPost=function(){
+  var t=document.getElementById('txt');
+  var v=t.value.trim();
+  if(!v)return;
+  var d=document.createElement('div');
+  d.className='card';
+  d.innerHTML='<div class="row"><div class="av"></div><div><b>আমি</b><div class="sub">এখনই</div></div></div><p></p><div class="acts"><span data-n="0" onclick="like(this)">👍 লাইক</span><span>💬 কমেন্ট</span><span>↗ শেয়ার</span></div>';
+  d.querySelector('p').textContent=v;
+  document.getElementById('feed').prepend(d);
+  t.value='';
+};
+window.openChat=function(n){
+  document.getElementById('cname').textContent=n;
+  show('chat');
+};
+window.back=function(){show('msg');};
+window.send=function(){
+  var i=document.getElementById('cin');
+  var v=i.value.trim();
+  if(!v)return;
+  var b=document.createElement('div');
+  b.className='bubble me';
+  b.textContent=v;
+  document.getElementById('cbox').appendChild(b);
+  i.value='';
+};
 </script>
 </body>
 </html>
